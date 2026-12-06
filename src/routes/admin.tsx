@@ -910,6 +910,71 @@ adminRoutes.get('/admin/consultations', async (c) => {
 
   return c.render(
     <>
+      {/* 행 onclick 이 쓰는 함수(toggleDetail 등)는 표보다 먼저 정의한다(2026-12-06). 끝에 두면 문의가 많아 표가 길 때
+          스크립트가 파싱되기 전에 행을 누르면 'toggleDetail is not defined' 가 난다. */}
+      <style dangerouslySetInnerHTML={{__html: `
+        @keyframes slideDown { from { opacity:0; max-height:0; padding:0 20px; } to { opacity:1; max-height:500px; padding:20px; } }
+      `}} />
+      <script dangerouslySetInnerHTML={{__html: `
+        function toggleDetail(id) {
+          var row = document.getElementById('detail-' + id);
+          var chevron = document.getElementById('chevron-' + id);
+          if (!row) return;
+          var isHidden = row.classList.contains('hidden');
+          // 다른 열린 상세행 닫기
+          document.querySelectorAll('[id^="detail-"]').forEach(function(el) {
+            if (el.id !== 'detail-' + id) {
+              el.classList.add('hidden');
+              var otherId = el.id.replace('detail-','');
+              var otherChevron = document.getElementById('chevron-' + otherId);
+              if (otherChevron) otherChevron.style.transform = 'rotate(0deg)';
+            }
+          });
+          if (isHidden) {
+            row.classList.remove('hidden');
+            if (chevron) chevron.style.transform = 'rotate(180deg)';
+          } else {
+            row.classList.add('hidden');
+            if (chevron) chevron.style.transform = 'rotate(0deg)';
+          }
+        }
+        async function saveReply(id) {
+          var ta = document.getElementById('reply-' + id);
+          var msg = document.getElementById('reply-msg-' + id);
+          if (!ta) return;
+          msg.textContent = '저장 중...';
+          try {
+            const res = await fetch('/api/admin/consultations/' + id, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ reply: ta.value })
+            });
+            const data = await res.json();
+            if (data.ok) { msg.textContent = '저장되었습니다. 환자가 확인 페이지에서 볼 수 있습니다.'; setTimeout(function(){ window.location.reload(); }, 900); }
+            else { msg.textContent = ''; alert(data.error || '오류 발생'); }
+          } catch(err) { msg.textContent = ''; alert('오류: ' + err.message); }
+        }
+        function copyCheckUrl(id) {
+          var input = document.getElementById('checkurl-' + id);
+          if (!input) return;
+          input.select();
+          var done = function(){ alert('링크가 복사되었습니다. 카카오톡·이메일로 환자에게 보내주세요.\\n' + input.value); };
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(input.value).then(done, function(){ document.execCommand('copy'); done(); });
+          else { document.execCommand('copy'); done(); }
+        }
+        async function updateConsultStatus(id, status) {
+          try {
+            const res = await fetch('/api/admin/consultations/' + id, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status })
+            });
+            const data = await res.json();
+            if (data.ok) window.location.reload();
+            else alert(data.error || '오류 발생');
+          } catch(err) { alert('오류: ' + err.message); }
+        }
+      `}} />
       {/* Admin Header */}
       <div class="fixed top-0 left-0 right-0 z-[10000] bg-gray-900/95 backdrop-blur border-b border-white/5">
         <div class="max-w-[1400px] mx-auto px-5 py-3 flex items-center justify-between">
@@ -1049,69 +1114,6 @@ adminRoutes.get('/admin/consultations', async (c) => {
         </div>
       </section>
 
-      <style dangerouslySetInnerHTML={{__html: `
-        @keyframes slideDown { from { opacity:0; max-height:0; padding:0 20px; } to { opacity:1; max-height:500px; padding:20px; } }
-      `}} />
-      <script dangerouslySetInnerHTML={{__html: `
-        function toggleDetail(id) {
-          var row = document.getElementById('detail-' + id);
-          var chevron = document.getElementById('chevron-' + id);
-          if (!row) return;
-          var isHidden = row.classList.contains('hidden');
-          // 다른 열린 상세행 닫기
-          document.querySelectorAll('[id^="detail-"]').forEach(function(el) {
-            if (el.id !== 'detail-' + id) {
-              el.classList.add('hidden');
-              var otherId = el.id.replace('detail-','');
-              var otherChevron = document.getElementById('chevron-' + otherId);
-              if (otherChevron) otherChevron.style.transform = 'rotate(0deg)';
-            }
-          });
-          if (isHidden) {
-            row.classList.remove('hidden');
-            if (chevron) chevron.style.transform = 'rotate(180deg)';
-          } else {
-            row.classList.add('hidden');
-            if (chevron) chevron.style.transform = 'rotate(0deg)';
-          }
-        }
-        async function saveReply(id) {
-          var ta = document.getElementById('reply-' + id);
-          var msg = document.getElementById('reply-msg-' + id);
-          if (!ta) return;
-          msg.textContent = '저장 중...';
-          try {
-            const res = await fetch('/api/admin/consultations/' + id, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ reply: ta.value })
-            });
-            const data = await res.json();
-            if (data.ok) { msg.textContent = '저장되었습니다. 환자가 확인 페이지에서 볼 수 있습니다.'; setTimeout(function(){ window.location.reload(); }, 900); }
-            else { msg.textContent = ''; alert(data.error || '오류 발생'); }
-          } catch(err) { msg.textContent = ''; alert('오류: ' + err.message); }
-        }
-        function copyCheckUrl(id) {
-          var input = document.getElementById('checkurl-' + id);
-          if (!input) return;
-          input.select();
-          var done = function(){ alert('링크가 복사되었습니다. 카카오톡·이메일로 환자에게 보내주세요.\\n' + input.value); };
-          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(input.value).then(done, function(){ document.execCommand('copy'); done(); });
-          else { document.execCommand('copy'); done(); }
-        }
-        async function updateConsultStatus(id, status) {
-          try {
-            const res = await fetch('/api/admin/consultations/' + id, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ status })
-            });
-            const data = await res.json();
-            if (data.ok) window.location.reload();
-            else alert(data.error || '오류 발생');
-          } catch(err) { alert('오류: ' + err.message); }
-        }
-      `}} />
     </>,
     { title: '상담문의 관리 | 서울365치과', noindex: true }
   )

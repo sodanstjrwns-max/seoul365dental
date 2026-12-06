@@ -576,7 +576,9 @@ export const renderer = jsxRenderer(({ children, title, description, canonical, 
         {/* Microsoft Clarity — 반드시 스타일시트 뒤(2026-10-31). 앞에 두면 clarity.js 가 CSS 적용 전 화면을 읽어
             CSS 없는 배치를 한 번 계산하게 되고, 그 뒤 CSS 가 적용되며 전체가 움직인 것으로 잡혀 PC CLS 가 1.0 까지 올랐다.
             스타일시트 뒤의 인라인 스크립트는 CSS 로드가 끝날 때까지 실행되지 않는다. */}
-        <script dangerouslySetInnerHTML={{ __html: '(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","yc83itfgmi");' }} />
+        {/* 관리자 화면(/admin 으로 시작, 로그인 화면 포함)에는 Clarity 를 넣지 않는다 — 상담·예약 화면 녹화 방지(2026-12-06).
+            서버에서 빼고, 캐시된 HTML 대비 브라우저에서도 경로를 한 번 더 확인한다. */}
+        {!reqPath.startsWith('/admin') && <script dangerouslySetInnerHTML={{ __html: 'location.pathname.indexOf("/admin")!==0&&(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","yc83itfgmi");' }} />}
 
         {/* === STRUCTURED DATA (JSON-LD) === */}
         <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(websiteSchema)}} />

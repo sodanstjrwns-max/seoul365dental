@@ -602,14 +602,9 @@ seoRoutes.get('/sitemap-area-treatments.xml', (c) => {
 
 // 🚀 v2 SUPER UPGRADE — 롱테일 변형 페이지 sitemap (1,080 URL)
 seoRoutes.get('/sitemap-area-variants.xml', (c) => {
-  const base = 'https://seoul365dc.kr';
-
   // 2026-09-29: 변형 페이지 canonical 이 기본 /area/{동}/{진료} 로 바뀌어 비정규 URL → 사이트맵에 넣지 않는다.
-  // (예전에 제출된 주소가 404 나지 않도록 빈 urlset 유지 — Search Console 에서 이 사이트맵은 삭제 권장)
-  const variantPages: any[] = [];
-
-  const xml = `${urlsetOpen}\n${variantPages.map(p => renderUrl(base, p)).join('\n')}\n</urlset>`;
-  return new Response(xml, { headers: sitemapHeaders });
+  // 2026-12-06: 빈 urlset(<url> 0개)은 검색엔진이 '빈 사이트맵' 오류로 잡아 404 로 바꿨다(사이트맵 인덱스에도 없음).
+  return c.text('Not Found', 404, { 'X-Robots-Tag': 'noindex' });
 })
 
 // ── v3 SITEMAP — AI Answer Hub ──
@@ -860,6 +855,9 @@ seoRoutes.get('/sitemap-cases.xml', async (c) => {
       ],
     }));
   } catch {}
+
+  // 2026-12-06: 색인 대상 사례가 0건이면 빈 urlset 대신 404 (사이트맵 인덱스도 0건이면 이 주소를 넣지 않는다)
+  if (casePages.length === 0) return c.text('Not Found', 404, { 'X-Robots-Tag': 'noindex' });
 
   const xml = `${urlsetOpen}\n${casePages.map(p => renderUrl(base, p)).join('\n')}\n</urlset>`;
   return new Response(xml, { headers: sitemapHeaders });
@@ -1631,7 +1629,6 @@ seoRoutes.get('/api/seo/stats', async (c) => {
       '/sitemap-treatments.xml',
       '/sitemap-doctors.xml',
       '/sitemap-blog.xml',
-      '/sitemap-cases.xml',
       '/sitemap-areas.xml',
       '/sitemap-area-treatments.xml',
       '/sitemap-answers.xml',
@@ -1674,7 +1671,6 @@ seoRoutes.post('/api/seo/ping-public', async (c) => {
     `${base}/sitemap-treatments.xml`,
     `${base}/sitemap-doctors.xml`,
     `${base}/sitemap-blog.xml`,
-    `${base}/sitemap-cases.xml`,
     `${base}/sitemap-areas.xml`,
     `${base}/sitemap-area-treatments.xml`,
     `${base}/sitemap-answers.xml`,
@@ -1797,7 +1793,6 @@ seoRoutes.post('/api/cron/full-sync', async (c) => {
     `${base}/sitemap-treatments.xml`,
     `${base}/sitemap-doctors.xml`,
     `${base}/sitemap-blog.xml`,
-    `${base}/sitemap-cases.xml`,
     `${base}/sitemap-areas.xml`,
     `${base}/sitemap-area-treatments.xml`,
     `${base}/sitemap-answers.xml`,
