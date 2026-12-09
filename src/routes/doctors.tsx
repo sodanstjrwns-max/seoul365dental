@@ -256,7 +256,10 @@ doctorRoutes.get('/doctors/:slug', (c) => {
     </>,
     {
       title: doc.metaTitle,
-      description: doc.metaDesc,
+      // 소개 문구가 짧으면(70자 미만) 그 의료진의 경력·학회와 병원 주소를 덧붙인다 (2026-12-09 구조 점검)
+      description: doc.metaDesc.length >= 70
+        ? doc.metaDesc
+        : `${doc.metaDesc} ${[...doc.career, ...doc.societies].slice(0, 2).join(', ')}. ${CLINIC.address}.`,
       canonical: `https://seoul365dc.kr/doctors/${doc.slug}`,
       jsonLd: [
         // Physician (detailed)

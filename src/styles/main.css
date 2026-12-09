@@ -448,7 +448,7 @@ html.mx .video-wrap { clip-path: inset(0 round var(--r-xl)); }
 .case-ph .lock svg { width: 11px; height: 11px; }
 .case-ph .ph-empty { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--mono); font-size: .72rem; letter-spacing: .2em; color: var(--ink-4); }
 .card-body { padding: 1.1rem 1.25rem 1.3rem; }
-.card-body h3 { font-size: 1.02rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.4; margin: .4rem 0 .25rem; }
+.card-body :is(h2, h3) { font-size: 1.02rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.4; margin: .4rem 0 .25rem; }
 .card-body .meta { font-size: .78rem; color: var(--ink-3); }
 .card-body .ex { font-size: .86rem; color: var(--ink-3); margin-top: .4rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .post-ph { aspect-ratio: 16 / 9; background: var(--paper-2); border-radius: var(--r-lg) var(--r-lg) 0 0; overflow: hidden; display: grid; place-items: center; }
@@ -1060,7 +1060,8 @@ html.mx .mx-lit { opacity: .16; }
 .case-modal-head button svg { width: 16px; height: 16px; }
 .case-modal-head button.prev svg { transform: rotate(180deg); }
 .case-modal-body { padding: clamp(1.1rem, 3vw, 1.8rem); }
-.case-modal-t { font-family: var(--display); font-weight: 700; font-size: clamp(1.2rem, 1.05rem + .7vw, 1.6rem); letter-spacing: -.02em; line-height: 1.35; margin: 1.3rem 0 .6rem; }
+/* 스크립트가 채우는 모달 제목 — 빈 제목 태그가 되지 않게 div. 제목 태그 공통값(색·줄바꿈)을 여기서 그대로 준다 */
+.case-modal-t { font-family: var(--display); font-weight: 700; font-size: clamp(1.2rem, 1.05rem + .7vw, 1.6rem); letter-spacing: -.02em; line-height: 1.35; margin: 1.3rem 0 .6rem; color: var(--ink); text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
 .case-modal-d { font-size: .95rem; line-height: 1.85; color: var(--ink-2); margin: 0 0 1.1rem; }
 .case-modal-meta { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; padding: .95rem 1.2rem; border-radius: var(--r); background: var(--paper); font-size: .88rem; color: var(--ink-2); }
 .case-modal-cta { margin-top: 1.5rem; text-align: center; }

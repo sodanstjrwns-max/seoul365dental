@@ -5,6 +5,7 @@ import { imgV } from '../lib/img'
 import type { Bindings } from '../lib/types'
 import { treatments, getTreatmentBySlug } from '../data/treatments'
 import { doctors } from '../data/doctors'
+import { CLINIC } from '../data/clinic'
 import { normalizePostMarkdown, faqsFromMarkdown, answerSummaryText, fillEmptyAlts, attestedPostDoctor, postCreatorName, CLINIC_GENERAL_INFO_NOTE, physicianRef, isoKst, kstYmd, SITE, ORG_ID, WEBSITE_ID, DEFAULT_OG } from '../lib/column-seo'
 import { getAdminFromCookie, initAdminTables, initBlogTables, renderContent, extractFAQs, extractHeadings, slugify, generateSeoSlug, autoGenerateExcerpt, estimateReadingTime, extractFirstImage, submitToIndexNow, pingSitemapUpdate } from '../lib/db'
 
@@ -1210,7 +1211,7 @@ blogRoutes.get('/blog', async (c) => {
       title: `서울365치과 블로그${category ? ' - ' + category : ''}${page > 1 ? ` (${page}페이지)` : ''} | 치아 건강 정보`,
       description: category
         ? `서울365치과 ${category} 칼럼 모음${page > 1 ? ` ${page}페이지` : ''}. 인천 구월동 서울365치과 의료진이 ${category} 관련 진료 정보를 설명합니다.`
-        : `서울365치과 치과 전문 블로그${page > 1 ? ` ${page}페이지` : ''}. 임플란트, 교정, 충치치료, 잇몸치료 등 치아 건강에 대한 전문 정보와 치료 가이드.`,
+        : `서울365치과 치과 전문 블로그${page > 1 ? ` ${page}페이지` : ''}. 임플란트, 교정, 충치치료, 잇몸치료 등 치아 건강에 대한 전문 정보와 치료 가이드. ${CLINIC.addressShort}, ${CLINIC.nearStation}.`,
       canonical: selfUrl,
       noindexFollow: posts.length === 0,
       jsonLd: [

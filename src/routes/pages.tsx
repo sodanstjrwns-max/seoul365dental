@@ -807,7 +807,7 @@ pageRoutes.get('/cases/gallery', async (c) => {
                     <div class="card-body">
                       <span class="tag">{cs.tag}</span>
                       {cs.duration && <span class="case-dur"><Icon name="clock" />{cs.duration}</span>}
-                      <h3>{cs.title}</h3>
+                      <h2>{cs.title}</h2>
                       {cs.description && <p class="ex">{cs.description}</p>}
                       <p class="meta">담당: {cs.doctor_name}{cs.patient_age ? ` · ${cs.patient_age}` : ''}{cs.patient_gender ? ` ${cs.patient_gender}` : ''}</p>
                       {/* SEO: Crawlable link to individual case page */}
@@ -851,7 +851,7 @@ pageRoutes.get('/cases/gallery', async (c) => {
               </div>
             </div>
             {/* Info */}
-            <h2 id="modalTitle" class="case-modal-t"></h2>
+            <div id="modalTitle" class="case-modal-t"></div>
             <p id="modalDesc" class="case-modal-d"></p>
             <div class="case-modal-meta">
               <span id="modalDoctor"></span>

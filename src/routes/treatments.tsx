@@ -493,7 +493,7 @@ treatmentRoutes.get('/treatments/:slug', async (c) => {
                     <span class="lab after">After</span>
                   </div>
                 </div>
-                <h2 id="txModalTitle" class="case-modal-t"></h2>
+                <div id="txModalTitle" class="case-modal-t"></div>
                 <p id="txModalDesc" class="case-modal-d"></p>
                 <div class="case-modal-meta">
                   <span id="txModalDoctor"></span>

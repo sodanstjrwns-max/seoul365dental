@@ -364,7 +364,10 @@ answersRoutes.get('/answers/:slug', (c) => {
     </>,
     {
       title: `${entry.question} | 서울365치과 답변`,
-      description: `${entry.shortAnswer} - 서울365치과가 정리한 답변입니다.`,
+      // 한 줄 답변이 짧으면(전체 80자 미만) 병원 주소·전화를 넣어 80자 안팎으로 (2026-12-09 구조 점검)
+      description: `${entry.shortAnswer} - 서울365치과가 정리한 답변입니다.`.length >= 80
+        ? `${entry.shortAnswer} - 서울365치과가 정리한 답변입니다.`
+        : `${entry.shortAnswer} - ${CLINIC.name}(${CLINIC.address}, ${CLINIC.phone})이 정리한 답변입니다.`,
       canonical: canonicalUrl,
       keywords: entry.keywords.join(', '),
       ogType: 'article',
