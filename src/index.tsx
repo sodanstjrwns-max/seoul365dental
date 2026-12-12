@@ -96,7 +96,8 @@ app.use('*', async (c, next) => {
   }
   // trailing slash 제거 통일
   if (url.pathname !== '/' && url.pathname.endsWith('/') && !url.pathname.startsWith('/api/') && !url.pathname.startsWith('/static/')) {
-    const clean = url.pathname.slice(0, -1) + url.search;
+    // 앞의 // 도 하나로 — 그대로 두면 //다른주소/ 가 다른 사이트로 나간다
+    const clean = '/' + url.pathname.replace(/^\/+|\/+$/g, '') + url.search;
     return c.redirect(clean, 301);
   }
   await next();
