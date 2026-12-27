@@ -9,6 +9,12 @@ import { PRICE_PAGES, PRICING_OVERRIDE_KEY } from './commercial'
 
 const adminRoutes = new Hono<{ Bindings: Bindings }>()
 
+// 사례 등록 화면에서만 고르는 분류. 진료 안내 쪽(/treatments/...)은 없고, 사례 상세는 태그 이름으로 보인다.
+// 치아재식술: 박준규 원장 요청(2026-12-26)
+const CASE_ONLY_CATEGORIES = [
+  { slug: 'replantation', name: '치아재식술', category: '일반/보존' },
+];
+
 // --- Admin Login Page ---
 adminRoutes.get('/admin', async (c) => {
   await initAdminTables(c.env.DB);
@@ -161,7 +167,9 @@ adminRoutes.get('/admin/dashboard', async (c) => {
   const variantCount = getAllVariantPages().length;
   const totalIndexable = 30 + treatments.length + doctors.length + AREAS.length + matrixCount + variantCount + blogStats.total;
 
-  const treatmentOptions = treatments.map(t => ({ slug: t.slug, name: t.name, category: t.category }));
+  const treatmentOptions = treatments.map(t => ({ slug: t.slug, name: t.name, category: t.category as string }));
+  // 치근단절제술 바로 아래에 사례 전용 분류를 끼워 넣는다
+  treatmentOptions.splice(treatmentOptions.findIndex(t => t.slug === 'apicoectomy') + 1, 0, ...CASE_ONLY_CATEGORIES);
   const doctorOptions = doctors.map(d => ({ slug: d.slug, name: d.name }));
 
   return c.render(
@@ -483,7 +491,7 @@ adminRoutes.get('/admin/dashboard', async (c) => {
                           <div class="text-white/20 text-xs mt-0.5">{cs.tag} · {cs.patient_age || '-'} · {cs.patient_gender || '-'}</div>
                         </td>
                         <td class="px-5 py-3 hidden md:table-cell">
-                          <span class="text-white/40 text-xs">{treatments.find(t => t.slug === cs.treatment_slug)?.name || cs.treatment_slug}</span>
+                          <span class="text-white/40 text-xs">{treatmentOptions.find(t => t.slug === cs.treatment_slug)?.name || cs.treatment_slug}</span>
                         </td>
                         <td class="px-5 py-3 hidden md:table-cell">
                           <span class="text-white/40 text-xs">{cs.doctor_name}</span>
