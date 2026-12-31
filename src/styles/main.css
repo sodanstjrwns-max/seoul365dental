@@ -1067,6 +1067,17 @@ html.mx .mx-lit { opacity: .16; }
 .case-modal-cta { margin-top: 1.5rem; text-align: center; }
 .case-modal-cta p { margin: 0 0 .8rem; font-size: .84rem; color: var(--ink-3); }
 @media (max-width: 640px) { .case-pair.stack { grid-template-columns: 1fr; } .case-modal-head { padding: .75rem .9rem; } }
+/* 진료 상세 사례 모달의 After 잠금 — 좁은 칸에서 라벨과 겹치거나 잘리지 않게 (2026-12-28) */
+@media (max-width: 640px) {
+  .case-modal .case-locked { align-content: end; gap: .45rem; padding: .5rem .5rem .6rem; }
+  .case-modal .case-locked svg, .case-modal .case-locked p span { display: none; }
+  .case-modal .case-locked p { font-size: .78rem; line-height: 1.35; word-break: keep-all; }
+  .case-modal .case-locked .btn { min-height: 0; padding: .4rem .9rem; font-size: .76rem; }
+}
+@media (max-width: 359px) {
+  .case-modal .case-shot .lab { top: .4rem; }
+  .case-modal .case-locked { gap: .3rem; padding-bottom: .4rem; }
+}
 
 /* 공지사항 */
 .ntc-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hair); }

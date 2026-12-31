@@ -841,7 +841,7 @@ seoRoutes.get('/sitemap-cases.xml', async (c) => {
   try {
     await initAdminTables(c.env.DB);
     const casesResult = await c.env.DB.prepare(
-      'SELECT id, title, tag, description, before_image, after_image, updated_at, created_at FROM before_after_cases WHERE is_published = 1 ORDER BY sort_order DESC, created_at DESC LIMIT 500'
+      'SELECT id, title, tag, description, before_image, updated_at, created_at FROM before_after_cases WHERE is_published = 1 ORDER BY sort_order DESC, created_at DESC LIMIT 500'
     ).all();
     // 2026-09-29: 얇은 치료사례(설명 300자 미만)는 noindex, follow → 사이트맵 제외
     casePages = (casesResult.results || []).filter((cs: any) => !isThinCase(cs)).map((cs: any) => ({
@@ -851,7 +851,7 @@ seoRoutes.get('/sitemap-cases.xml', async (c) => {
       lastmod: (cs.updated_at || cs.created_at || today).substring(0, 10),
       images: [
         ...(cs.before_image ? [{ url: cs.before_image, title: `${cs.title} 치료 전 (Before)`, caption: `서울365치과 ${cs.tag} 치료 전 사진` }] : []),
-        ...(cs.after_image ? [{ url: cs.after_image, title: `${cs.title} 치료 후 (After)`, caption: `서울365치과 ${cs.tag} 치료 후 사진` }] : []),
+        // 치료 후 사진은 회원 전용이라 넣지 않는다 (2026-12-28)
       ],
     }));
   } catch {}

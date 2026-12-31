@@ -6,6 +6,7 @@ import { CLINIC } from '../data/clinic'
 import { treatments, getTreatmentBySlug, treatmentCategories } from '../data/treatments'
 import { TREATMENT_EMPATHY } from '../data/brand'
 import { initAdminTables } from '../lib/db'
+import { canSeeAfter, PRIVATE_NO_STORE } from '../lib/case-photos'
 import { AREAS, getAreasSorted } from '../data/areas'
 import { MATRIX_TREATMENT_SLUGS } from '../data/area-treatment'
 import { CONTENT_DATES, LEAD_REVIEWER } from '../lib/content-dates'
@@ -204,6 +205,9 @@ treatmentRoutes.get('/treatments/:slug', async (c) => {
     ).bind(slug).all();
     dbCases = result.results || [];
   } catch {}
+  // 치료 후 사진은 회원·관리자에게만 — 그 밖에는 주소도 싣지 않고 로그인 안내를 보여 준다
+  const showAfter = dbCases.length > 0 && await canSeeAfter(c.env.DB, c.req.header('cookie'));
+  if (dbCases.length > 0) c.header('Cache-Control', PRIVATE_NO_STORE);
 
   // 같은 진료 최신 칼럼 (진료 ↔ 칼럼 내부 링크, 2026-10-03)
   let txPosts: any[] = [];
@@ -489,7 +493,15 @@ treatmentRoutes.get('/treatments/:slug', async (c) => {
                     <span class="lab">Before</span>
                   </div>
                   <div class="case-shot">
-                    <img id="txModalAfter" src="" alt={`${t.name} 치료 후`} />
+                    {showAfter ? (
+                      <img id="txModalAfter" src="" alt={`${t.name} 치료 후`} />
+                    ) : (
+                      <div class="case-locked">
+                        <Icon name="lock" />
+                        <p><span>After 사진은 </span>로그인 후 열람</p>
+                        <a href="/login" class="btn btn-primary btn-sm">로그인하기</a>
+                      </div>
+                    )}
                     <span class="lab after">After</span>
                   </div>
                 </div>
@@ -513,7 +525,7 @@ treatmentRoutes.get('/treatments/:slug', async (c) => {
               id: cs.id, title: cs.title, tag: cs.tag, duration: cs.duration || '',
               description: cs.description || '', doctor_name: cs.doctor_name || '',
               patient_age: cs.patient_age || '', patient_gender: cs.patient_gender || '',
-              before_image: cs.before_image || '', after_image: cs.after_image || '',
+              before_image: cs.before_image || '', after_image: showAfter ? cs.after_image || '' : '',
             })))};
             var txCurrentIdx = 0;
 
@@ -543,7 +555,8 @@ treatmentRoutes.get('/treatments/:slug', async (c) => {
               document.getElementById('txModalTag').textContent = c.tag;
               document.getElementById('txModalDuration').textContent = c.duration || '';
               document.getElementById('txModalBefore').src = c.before_image || '';
-              document.getElementById('txModalAfter').src = c.after_image || '';
+              var afterImg = document.getElementById('txModalAfter');
+              if (afterImg) afterImg.src = c.after_image || '';
               document.getElementById('txModalTitle').textContent = c.title;
               document.getElementById('txModalDesc').textContent = c.description || '상세 설명이 없습니다.';
               document.getElementById('txModalDoctor').textContent = '담당: ' + c.doctor_name;

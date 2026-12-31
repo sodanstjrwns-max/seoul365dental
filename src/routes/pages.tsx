@@ -4,6 +4,7 @@ import { CONTENT_DATES } from '../lib/content-dates'
 import type { Bindings } from '../lib/types'
 import { CLINIC, HOURS } from '../data/clinic'
 import { imgV } from '../lib/img'
+import { PRIVATE_NO_STORE } from '../lib/case-photos'
 import { treatments } from '../data/treatments'
 import { mainFaq, pricingData, pricingSummary, pricingCategories } from '../data/faq'
 import { MESSAGING } from '../data/brand'
@@ -732,6 +733,7 @@ pageRoutes.get('/faq', (c) => {
 pageRoutes.get('/cases/gallery', async (c) => {
   const user = await getCurrentUser(c.env.DB, c.req.header('cookie'));
   const isLoggedIn = !!user;
+  c.header('Cache-Control', PRIVATE_NO_STORE); // 회원 여부에 따라 내용이 다르다
 
   // Fetch published cases from DB (always — cards are shown even without login)
   let dbCases: any[] = [];
@@ -872,7 +874,7 @@ pageRoutes.get('/cases/gallery', async (c) => {
           id: cs.id, title: cs.title, tag: cs.tag, duration: cs.duration || '',
           description: cs.description || '', doctor_name: cs.doctor_name || '',
           patient_age: cs.patient_age || '', patient_gender: cs.patient_gender || '',
-          before_image: imgV(cs.before_image, 1600), after_image: imgV(cs.after_image, 1600),
+          before_image: imgV(cs.before_image, 1600), after_image: isLoggedIn ? imgV(cs.after_image, 1600) : '',
         })))};
         var currentIdx = 0;
 
@@ -1062,6 +1064,7 @@ pageRoutes.get('/cases/:id', async (c) => {
     // Check if user is logged in (for after image display)
     const user = await getCurrentUser(c.env.DB, c.req.header('cookie'));
     const isLoggedIn = !!user;
+    c.header('Cache-Control', PRIVATE_NO_STORE); // 회원 여부에 따라 내용이 다르다
 
     return c.render(
       <>

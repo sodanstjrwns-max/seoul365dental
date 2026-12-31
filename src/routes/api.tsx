@@ -193,6 +193,7 @@ apiRoutes.get('/api/notices/:id', async (c) => {
 // ============================================================
 import { getAdminFromCookie } from '../lib/db'
 import { IMG_WIDTHS } from '../lib/img'
+import { casePhotoAccess, PRIVATE_NO_STORE } from '../lib/case-photos'
 
 // Upload — multipart/form-data
 apiRoutes.post('/api/admin/upload', async (c) => {
@@ -279,9 +280,21 @@ apiRoutes.post('/api/admin/upload-multi', async (c) => {
 
 // Serve R2 images — public, cached
 // ?w=640|1600 → 화면용 WebP 사본(R2 v/<폭>/<원본키>)이 있으면 사본을, 없으면 원본을 준다 (src/lib/img.ts)
+// 치료 사례 사진(cases/)은 치료 전만 공개, 치료 후는 회원·관리자만 (src/lib/case-photos.ts)
 apiRoutes.get('/r2/*', async (c) => {
   const key = c.req.path.replace('/r2/', '');
   if (!key) return c.notFound();
+
+  let access: Awaited<ReturnType<typeof casePhotoAccess>>;
+  try {
+    access = await casePhotoAccess(c.env.DB, key, c.req.header('cookie'));
+  } catch {
+    // 전후를 판별하지 못하면 열어 주지 않는다
+    return new Response('Service Unavailable', { status: 503, headers: { 'Cache-Control': PRIVATE_NO_STORE } });
+  }
+  if (access === 'deny') {
+    return new Response('Not Found', { status: 404, headers: { 'Cache-Control': PRIVATE_NO_STORE, 'X-Robots-Tag': 'noindex' } });
+  }
 
   try {
     const w = parseInt(c.req.query('w') || '0', 10);
@@ -292,8 +305,16 @@ apiRoutes.get('/r2/*', async (c) => {
 
     const headers = new Headers();
     headers.set('Content-Type', object.httpMetadata?.contentType || 'image/jpeg');
+    if (access === 'private') {
+      headers.set('Cache-Control', PRIVATE_NO_STORE);
+      headers.set('X-Robots-Tag', 'noindex');
+      return new Response(object.body, { headers });
+    }
     // 사본을 요청했는데 아직 없으면 원본을 주되 오래 캐시하지 않는다(사본이 생기면 곧 바뀌도록)
-    headers.set('Cache-Control', want && !variant ? 'public, max-age=600' : 'public, max-age=31536000, immutable');
+    // 치료 전 사진은 사례를 내리거나 전후를 바꾸면 곧 막혀야 하므로 브라우저 하루, 앞단(CDN)에는 10분만 둔다
+    const longCache = access === 'before' ? 'public, max-age=86400' : 'public, max-age=31536000, immutable';
+    headers.set('Cache-Control', want && !variant ? 'public, max-age=600' : longCache);
+    if (access === 'before') headers.set('Cloudflare-CDN-Cache-Control', 'public, max-age=600');
     headers.set('ETag', object.httpEtag || '');
 
     // Conditional request support

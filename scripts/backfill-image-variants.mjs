@@ -14,7 +14,7 @@
 // ============================================================
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import sharp from 'sharp'
@@ -37,8 +37,16 @@ async function keysFromDb() {
   return JSON.parse(stdout)[0].results.map((r) => String(r.u).replace(/^\/r2\//, '').split('?')[0]).filter((k) => k && !k.startsWith('v/') && !/\.(gif|svg)$/i.test(k))
 }
 
+// 치료 사례 사진(cases/)은 치료 후가 회원 전용이라 공개 주소로는 404 다 → R2 에서 직접 읽는다 (2026-12-28)
+const isCase = (key) => key.startsWith('cases/')
+async function r2Read(key) {
+  const f = join(tmp, 'r2-' + key.replace(/[^\w.-]/g, '_'))
+  try { await wrangler(['r2', 'object', 'get', `${BUCKET}/${key}`, '--remote', '--file', f]); return readFileSync(f) } catch { return null } finally { rmSync(f, { force: true }) }
+}
+
 // 사본이 이미 있는지: 공개 주소(/r2/v/<폭>/<키>)로 확인. 캐시된 404 를 피하려고 매번 다른 쿼리를 붙인다.
 async function exists(w, key) {
+  if (isCase(key)) return !!(await r2Read(`v/${w}/${key}`))
   try { const r = await fetch(`${SITE}/r2/v/${w}/${key}?probe=${Date.now()}`, { method: 'HEAD' }); return r.status === 200 && /^image\//.test(r.headers.get('content-type') || '') } catch { return false }
 }
 
@@ -50,9 +58,16 @@ async function one(key, i, n) {
     const need = []
     for (const w of WIDTHS) if (FORCE || !(await exists(w, key))) need.push(w)
     if (!need.length) { skipped++; return }
-    const res = await fetch(`${SITE}/r2/${key}`)
-    if (!res.ok) throw new Error('원본 ' + res.status)
-    const src = Buffer.from(await res.arrayBuffer()); inBytes += src.length
+    let src
+    if (isCase(key)) {
+      src = await r2Read(key)
+      if (!src) throw new Error('원본을 R2 에서 읽지 못함')
+    } else {
+      const res = await fetch(`${SITE}/r2/${key}`)
+      if (!res.ok) throw new Error('원본 ' + res.status)
+      src = Buffer.from(await res.arrayBuffer())
+    }
+    inBytes += src.length
     for (const w of need) {
       // rotate(): EXIF 방향을 실제 픽셀에 반영(브라우저가 원본을 보여 주던 방향과 같게)
       const out = await sharp(src, { failOn: 'none' }).rotate().resize({ width: w, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer()

@@ -3,6 +3,7 @@ import type { Bindings } from '../lib/types'
 import { hashPassword, verifyPassword, generateSessionId } from '../lib/auth'
 import { getAdminUser, getAdminFromCookie, initAdminTables, initUserTables, initSettingsTable, getSetting, setSetting, getAllSeoSettings } from '../lib/db'
 import { POPUP_MAX, isPopupCandidate } from '../lib/popup'
+import { canSeeAfter, PRIVATE_NO_STORE } from '../lib/case-photos'
 import { treatments } from '../data/treatments'
 import { doctors } from '../data/doctors'
 import { PRICE_PAGES, PRICING_OVERRIDE_KEY } from './commercial'
@@ -1634,7 +1635,10 @@ adminRoutes.get('/api/cases', async (c) => {
     const result = params.length
       ? await c.env.DB.prepare(query).bind(...params).all()
       : await c.env.DB.prepare(query).all();
-    return c.json({ ok: true, cases: result.results || [] });
+    // 치료 후 사진 주소는 회원·관리자에게만
+    const showAfter = await canSeeAfter(c.env.DB, c.req.header('cookie'));
+    c.header('Cache-Control', PRIVATE_NO_STORE);
+    return c.json({ ok: true, cases: (result.results || []).map((cs: any) => (showAfter ? cs : { ...cs, after_image: null })) });
   } catch {
     return c.json({ ok: true, cases: [] });
   }
